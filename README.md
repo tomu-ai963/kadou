@@ -11,7 +11,7 @@
 - この月の CSV（Excel 向け BOM 付き・数式として動かないよう `= + - @` 始まりは `'` を付ける）
 - 控えの書き出し・読み込み（JSON）
 
-公開先: https://kadou.tomu-ai.dev （予定）
+公開先: https://kadou.tomu-ai.dev
 
 ## 金額の計算
 
@@ -42,7 +42,7 @@ npm install
 npm run dev
 ```
 
-デプロイは `npx wrangler deploy`（とむの確認を取ってから）。
+デプロイは `npx wrangler deploy`。
 
 ## ライセンス
 
