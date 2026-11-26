@@ -43,3 +43,7 @@ npm run dev
 ```
 
 デプロイは `npx wrangler deploy`（とむの確認を取ってから）。
+
+## ライセンス
+
+MIT（[LICENSE](LICENSE)）
