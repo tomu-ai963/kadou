@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>稼働表</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@400;600;700&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap');
+
+  :root {
+    --bg: #f3f5f7;
+    --paper: #ffffff;
+    --ink: #17202a;
+    --main: #24466b;
+    --main2: #3a6491;
+    --main-light: #dbe6f1;
+    --main-pale: #eef3f8;
+    --accent: #c9822b;
+    --line: #d5dde6;
+    --muted: #6b7886;
+    --sun: #c0392b;
+    --sat: #2c5f8a;
+    --danger: #a8322a;
+    /* オフラインで Google Fonts が読めないときも、端末の日本語フォントで表示する */
+    --font-sans: 'Zen Kaku Gothic New', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', 'Meiryo', sans-serif;
+    --font-serif: 'Noto Serif JP', 'Hiragino Mincho ProN', 'Yu Mincho', '游明朝', serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    max-width: 480px;
+    margin: 0 auto;
+  }
+
+  button { font-family: var(--font-sans); cursor: pointer; }
+
+  .app-header {
+    background: var(--main);
+    padding: 14px 18px 12px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 200;
+  }
+  .app-header h1 {
+    font-family: var(--font-serif);
+    font-size: 20px;
+    color: #f4f7fb;
+    letter-spacing: 5px;
+    font-weight: 600;
+  }
+  .hdr-btn {
+    background: rgba(255,255,255,0.15);
+    border: 1px solid rgba(255,255,255,0.3);
+    color: #f4f7fb;
+    padding: 6px 14px;
+    border-radius: 20px;
+    font-size: 12px;
+    letter-spacing: 1px;
+  }
+
+  .notice {
+    display: none;
+    margin: 12px 14px 0;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 13px;
+    line-height: 1.6;
+    background: #fbeae7;
+    color: #8a2a1e;
+    border: 1px solid #e8b9b0;
+  }
+  .notice.ok { background: #dcefe3; color: #2f6b47; border-color: #b5d6c1; }
+  .notice.show { display: block; }
+
+  .month-nav {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px 20px 12px;
+  }
+  .nav-btn {
+    background: none;
+    border: none;
+    font-size: 22px;
+    color: var(--main);
+    padding: 8px 18px;
+    border-radius: 50%;
+  }
+  .nav-btn:active { background: var(--main-light); }
+  .month-label {
+    font-family: var(--font-serif);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    flex: 1;
+    text-align: center;
+  }
+
+  .calendar-wrap {
+    margin: 0 14px;
+    background: var(--paper);
+    border-radius: 14px;
+    border: 1px solid var(--line);
+    overflow: hidden;
+  }
+  .cal-weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    background: var(--main-pale);
+    border-bottom: 1px solid var(--line);
+  }
+  .cal-weekdays span {
+    text-align: center;
+    font-size: 11px;
+    padding: 8px 0;
+    font-weight: 500;
+    letter-spacing: 1px;
+    color: var(--muted);
+  }
+  .cal-weekdays span:first-child { color: var(--sun); }
+  .cal-weekdays span:last-child { color: var(--sat); }
+  .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); }
+  .cal-day {
+    aspect-ratio: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    position: relative;
+    font-size: 15px;
+    color: var(--ink);
+    border: 0.5px solid var(--line);
+    background: none;
+    border-radius: 0;
+    user-select: none;
+    touch-action: manipulation;
+  }
+  .cal-day.empty { background: var(--bg); cursor: default; }
+  .cal-day.sun { color: var(--sun); }
+  .cal-day.sat { color: var(--sat); }
+  .cal-day.has { background: var(--main); color: #fff; font-weight: 700; }
+  .cal-day .hrs { font-size: 10px; font-weight: 500; line-height: 1; opacity: 0.9; }
+  .cal-day.today::after {
+    content: '';
+    position: absolute;
+    bottom: 4px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 4px; height: 4px;
+    background: var(--accent);
+    border-radius: 50%;
+  }
+  .cal-day:not(.empty):active { background: var(--main-light); color: var(--ink); }
+  .hint { margin: 6px 14px 0; font-size: 11px; color: var(--muted); text-align: center; letter-spacing: 0.5px; }
+
+  .summary-bar {
+    margin: 14px 14px 0;
+    background: var(--main);
+    border-radius: 12px;
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    color: rgba(255,255,255,0.85);
+  }
+  .summary-num {
+    font-size: 26px;
+    font-weight: 700;
+    font-family: var(--font-serif);
+    color: #fff;
+    line-height: 1;
+  }
+  .summary-label { font-size: 11px; margin-top: 4px; letter-spacing: 1px; }
+  .summary-divider { width: 1px; height: 40px; background: rgba(255,255,255,0.3); }
+  .summary-right { text-align: right; }
+
+  .card {
+    margin: 14px 14px 0;
+    background: var(--paper);
+    border-radius: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+  }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .card-title { font-size: 12px; color: var(--muted); letter-spacing: 2px; font-weight: 500; }
+  .card-head .card-title { margin: 0; }
+  .card > .card-title { margin-bottom: 10px; }
+  .small-btn {
+    background: var(--main-pale);
+    border: 1px solid var(--line);
+    color: var(--main);
+    border-radius: 16px;
+    padding: 5px 12px;
+    font-size: 13px;
+  }
+  .small-btn:active { background: var(--main-light); }
+  .empty-text { font-size: 13px; color: var(--muted); line-height: 1.6; }
+
+  .ps-row { padding: 10px 0; border-top: 1px solid var(--line); }
+  .ps-row:first-child { border-top: none; padding-top: 0; }
+  .ps-top { display: flex; justify-content: space-between; gap: 10px; align-items: baseline; }
+  .ps-name { font-size: 14px; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+  .ps-amount { font-size: 15px; font-weight: 700; white-space: nowrap; }
+  .ps-sub { font-size: 12px; color: var(--muted); margin-top: 3px; line-height: 1.6; }
+
+  .proj-row {
+    width: 100%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    text-align: left;
+    background: var(--bg);
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-top: 6px;
+    color: var(--ink);
+  }
+  .proj-row:first-child { margin-top: 0; }
+  .proj-row:active { background: var(--main-light); }
+  .proj-name { font-size: 14px; font-weight: 500; overflow-wrap: anywhere; }
+  .proj-client { font-size: 12px; color: var(--muted); }
+  .proj-rate { font-size: 12px; color: var(--main); white-space: nowrap; }
+
+  .field { margin-bottom: 10px; }
+  .field:last-child { margin-bottom: 0; }
+  .field label, .field .label {
+    display: block;
+    font-size: 11px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    margin-bottom: 5px;
+  }
+  .field input, .field select {
+    width: 100%;
+    padding: 9px 10px;
+    border: 1.5px solid var(--line);
+    border-radius: 7px;
+    font-size: 16px;
+    font-family: var(--font-sans);
+    background: var(--bg);
+    color: var(--ink);
+    min-width: 0;
+  }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--main2); }
+  .field-help { font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.6; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .grid3 { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 8px; }
+
+  .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .btn-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  .btn {
+    padding: 11px;
+    border: 1.5px solid var(--line);
+    border-radius: 9px;
+    background: var(--bg);
+    color: var(--main);
+    font-size: 14px;
+    letter-spacing: 1px;
+  }
+  .btn:active { background: var(--main-light); }
+  .btn.primary { background: var(--main); border-color: var(--main); color: #fff; font-weight: 500; }
+  .btn.danger { color: var(--danger); }
+  .btn[hidden] { display: none; }
+
+  .bottom-space { height: 40px; }
+
+  /* 下から出るシート */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 300;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal-sheet {
+    background: var(--paper);
+    border-radius: 18px 18px 0 0;
+    padding: 20px 20px 32px;
+    width: 100%;
+    max-width: 480px;
+    max-height: 92vh;
+    overflow-y: auto;
+    animation: slideUp 0.25s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
+  .modal-title {
+    font-family: var(--font-serif);
+    font-size: 16px;
+    letter-spacing: 3px;
+    margin-bottom: 14px;
+    color: var(--main);
+    text-align: center;
+  }
+  .modal-sub { text-align: center; font-size: 13px; margin: -6px 0 14px; }
+  .form-error { color: var(--danger); font-size: 13px; min-height: 1em; margin: 6px 0; }
+
+  .entry {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 8px 6px 8px 12px;
+    margin-bottom: 6px;
+  }
+  .entry.editing { border-color: var(--accent); background: #fdf6ec; }
+  .entry-body {
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    background: none;
+    border: none;
+    color: var(--ink);
+    padding: 0;
+  }
+  .entry-time { font-size: 14px; font-weight: 500; }
+  .entry-meta { font-size: 12px; color: var(--muted); margin-top: 2px; overflow-wrap: anywhere; }
+  .entry-del {
+    background: none;
+    border: none;
+    color: var(--muted);
+    font-size: 18px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .entry-del:active { background: var(--main-light); }
+  .day-total { text-align: right; font-size: 13px; color: var(--main); margin: 4px 2px 12px; }
+  .divider { border: none; border-top: 1px dashed var(--line); margin: 6px 0 14px; }
+
+  /* 印刷プレビュー */
+  #print-screen {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: #fff;
+    z-index: 500;
+    overflow-y: auto;
+    padding: 16px;
+  }
+  #print-screen.show { display: block; }
+  .ps-toolbar {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 16px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid #ddd;
+  }
+  .ps-back { background: #f0f0f0; border: none; border-radius: 8px; padding: 10px 16px; font-size: 14px; }
+  .ps-do-print {
+    background: var(--main);
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 20px;
+    font-size: 14px;
+    font-weight: bold;
+    flex: 1;
+  }
+  .ps-note { font-size: 11px; color: #888; text-align: center; margin-bottom: 12px; line-height: 1.6; }
+
+  /* 稼働報告書 */
+  #report-doc {
+    background: #fff;
+    max-width: 680px;
+    margin: 0 auto;
+    padding: 24px 20px;
+    border: 1px solid #ccc;
+    font-family: var(--font-serif);
+    color: #000;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .doc-title {
+    text-align: center;
+    font-size: 24px;
+    letter-spacing: 8px;
+    font-weight: bold;
+    border-bottom: 2.5px solid #000;
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+  }
+  .doc-meta { display: flex; justify-content: space-between; gap: 12px; font-size: 13px; margin-bottom: 6px; }
+  .doc-period { font-size: 12px; color: #333; margin-bottom: 12px; line-height: 1.7; }
+  .doc-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 10px; }
+  .doc-table th {
+    background: #222;
+    color: #fff;
+    padding: 7px 4px;
+    text-align: center;
+    font-weight: normal;
+    white-space: nowrap;
+  }
+  .doc-table td { padding: 7px 4px; border-bottom: 1px solid #ccc; text-align: center; }
+  .doc-table td.memo { text-align: left; overflow-wrap: anywhere; }
+  .doc-table tr:nth-child(even) td { background: #f6f6f6; }
+  .doc-sum { border-top: 2px solid #000; margin-top: 4px; padding-top: 8px; font-size: 13px; }
+  .doc-sum-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; }
+  .doc-sum-row .detail { font-size: 11px; color: #444; }
+  .doc-total { text-align: right; font-size: 18px; font-weight: bold; padding-top: 8px; }
+  .doc-note { text-align: right; font-size: 11px; color: #555; margin-top: 2px; }
+  .doc-sign { margin-top: 28px; display: flex; justify-content: flex-end; gap: 40px; }
+  .doc-sign-box { text-align: center; font-size: 12px; }
+  .doc-sign-line { width: 80px; border-bottom: 1px solid #000; height: 28px; margin-bottom: 4px; }
+
+  @media print {
+    body.ps-open { max-width: none; background: #fff; min-height: 0; }
+    body.ps-open > *:not(#print-screen) { display: none !important; }
+    #print-screen.show { position: static !important; overflow: visible !important; padding: 0 !important; }
+    #print-screen .ps-toolbar, #print-screen .ps-note { display: none !important; }
+    #report-doc { border: none !important; padding: 0 !important; max-width: 100% !important; }
+    .doc-table thead { display: table-header-group; }
+    .doc-table tr { break-inside: avoid; }
+    .doc-sum, .doc-total, .doc-sign { break-inside: avoid; }
+  }
+</style>
+</head>
+<body>
+
+<header class="app-header">
+  <h1>稼　働　表</h1>
+  <button class="hdr-btn" id="open-report">🖨 報告書</button>
+</header>
+
+<div class="notice" id="notice"></div>
+
+<div class="month-nav">
+  <button class="nav-btn" data-month="-1" aria-label="前の月">‹</button>
+  <div class="month-label" id="month-label"></div>
+  <button class="nav-btn" data-month="1" aria-label="次の月">›</button>
+</div>
+
+<div class="calendar-wrap">
+  <div class="cal-weekdays">
+    <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
+  </div>
+  <div class="cal-grid" id="cal-grid"></div>
+</div>
+<p class="hint">日付をタップして、その日の稼働を記録・修正します</p>
+
+<div class="summary-bar">
+  <div>
+    <div class="summary-num" id="sum-hours">0:00</div>
+    <div class="summary-label">稼働時間</div>
+  </div>
+  <div class="summary-divider"></div>
+  <div class="summary-right">
+    <div class="summary-num" id="sum-amount">¥0</div>
+    <div class="summary-label">金額（税抜）</div>
+  </div>
+</div>
+
+<section class="card">
+  <h2 class="card-title">案件ごとの集計</h2>
+  <div id="project-summary"></div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <h2 class="card-title">案件</h2>
+    <button class="small-btn" id="add-project">＋ 追加</button>
+  </div>
+  <div id="project-list"></div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">設定</h2>
+  <div class="field">
+    <label for="owner-name">氏名・屋号（報告書の作成者）</label>
+    <input type="text" id="owner-name" autocomplete="name">
+  </div>
+  <div class="field">
+    <label for="time-unit">稼働時間の端数</label>
+    <select id="time-unit">
+      <option value="1">1分単位（端数なし）</option>
+      <option value="5">5分単位で切り捨て</option>
+      <option value="10">10分単位で切り捨て</option>
+      <option value="15">15分単位で切り捨て</option>
+      <option value="30">30分単位で切り捨て</option>
+    </select>
+    <p class="field-help">1件の記録ごとに、休憩を引いた時間を切り捨てます</p>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title">データ</h2>
+  <p class="field-help" style="margin:0 0 10px;">記録はこの端末のブラウザにだけ保存されています。機種変更やブラウザのデータ削除の前に「書き出す」で控えを取ってください。</p>
+  <div class="btn-row three">
+    <button class="btn" id="export-btn">書き出す</button>
+    <button class="btn" id="import-btn">読み込む</button>
+    <button class="btn" id="csv-btn">この月の CSV</button>
+  </div>
+  <input type="file" id="import-file" accept="application/json,.json" hidden>
+</section>
+
+<div class="bottom-space"></div>
+<datalist id="memo-list"></datalist>
+
+<!-- その日の記録 -->
+<div class="modal-overlay" id="day-modal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="day-title">
+    <div class="modal-title" id="day-title"></div>
+    <div id="day-entries"></div>
+    <form id="entry-form" novalidate>
+      <div class="field">
+        <label for="e-project">案件</label>
+        <select id="e-project"></select>
+      </div>
+      <div class="grid3 field">
+        <div><label for="e-start" class="label">開始</label><input type="time" id="e-start"></div>
+        <div><label for="e-end" class="label">終了</label><input type="time" id="e-end"></div>
+        <div><label for="e-break" class="label">休憩（分）</label><input type="number" id="e-break" min="0" step="5" inputmode="numeric"></div>
+      </div>
+      <div class="field" id="e-portion-wrap" hidden>
+        <label for="e-portion">区分（日額の案件）</label>
+        <select id="e-portion">
+          <option value="full">一日</option>
+          <option value="half">半日</option>
+        </select>
+        <p class="field-help">日額の案件は時刻を省略できます</p>
+      </div>
+      <div class="field">
+        <label for="e-memo">作業内容</label>
+        <input type="text" id="e-memo" list="memo-list">
+      </div>
+      <p class="form-error" id="entry-error" role="alert"></p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="entry-cancel">閉じる</button>
+        <button type="submit" class="btn primary" id="entry-submit">追加</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 案件の追加・編集 -->
+<div class="modal-overlay" id="project-modal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="project-title">
+    <div class="modal-title" id="project-title">案件を追加</div>
+    <form id="project-form" novalidate>
+      <div class="field">
+        <label for="p-name">案件名</label>
+        <input type="text" id="p-name">
+      </div>
+      <div class="field">
+        <label for="p-client">取引先</label>
+        <input type="text" id="p-client">
+      </div>
+      <div class="grid2 field">
+        <div>
+          <label for="p-unit" class="label">単価の種類</label>
+          <select id="p-unit">
+            <option value="hour">時給</option>
+            <option value="day">日額</option>
+            <option value="month">月額（精算幅）</option>
+            <option value="none">単価なし（時間だけ）</option>
+          </select>
+        </div>
+        <div id="p-rate-wrap">
+          <label for="p-rate" class="label" id="p-rate-label">時給（円）</label>
+          <input type="number" id="p-rate" min="0" step="1" inputmode="numeric">
+        </div>
+      </div>
+      <div id="p-month-wrap" hidden>
+        <div class="grid2 field">
+          <div><label for="p-lower" class="label">精算幅 下限（時間）</label><input type="number" id="p-lower" min="0" step="0.5" inputmode="decimal"></div>
+          <div><label for="p-upper" class="label">精算幅 上限（時間）</label><input type="number" id="p-upper" min="0" step="0.5" inputmode="decimal"></div>
+        </div>
+        <div class="grid2 field">
+          <div><label for="p-deduct" class="label">控除単価（円/時間）</label><input type="number" id="p-deduct" min="0" step="1" inputmode="numeric"></div>
+          <div><label for="p-excess" class="label">超過単価（円/時間）</label><input type="number" id="p-excess" min="0" step="1" inputmode="numeric"></div>
+        </div>
+        <div class="field">
+          <button type="button" class="small-btn" id="p-calc">上下割で計算して入れる</button>
+          <p class="field-help">上下割: 控除単価＝月額÷下限、超過単価＝月額÷上限（円未満切り捨て）。精算幅を空欄にすると月額のまま固定です。</p>
+        </div>
+      </div>
+      <p class="form-error" id="project-error" role="alert"></p>
+      <div class="btn-row">
+        <button type="button" class="btn" id="project-cancel">キャンセル</button>
+        <button type="submit" class="btn primary">保存</button>
+      </div>
+      <div style="margin-top:10px;">
+        <button type="button" class="btn danger" id="project-delete" style="width:100%;" hidden>この案件を削除</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- 報告書の作成 -->
+<div class="modal-overlay" id="report-modal">
+  <div class="modal-sheet" role="dialog" aria-modal="true" aria-labelledby="report-title">
+    <div class="modal-title" id="report-title">稼働報告書を作成する</div>
+    <div class="modal-sub" id="report-target"></div>
+    <div class="field">
+      <label for="r-project">案件</label>
+      <select id="r-project"></select>
+    </div>
+    <div class="field">
+      <label for="r-to">宛名</label>
+      <input type="text" id="r-to">
+    </div>
+    <div class="field">
+      <label for="r-date">発行日</label>
+      <input type="date" id="r-date">
+    </div>
+    <div class="btn-row" style="margin-top:14px;">
+      <button class="btn" id="report-cancel">キャンセル</button>
+      <button class="btn primary" id="report-create">📄 作成する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 印刷プレビュー -->
+<div id="print-screen">
+  <div class="ps-toolbar">
+    <button class="ps-back" id="ps-back">← 戻る</button>
+    <button class="ps-do-print" id="ps-print">🖨 印刷 / PDF保存</button>
+  </div>
+  <p class="ps-note">「印刷 / PDF保存」→ 送信先で「PDFに保存」を選んでください</p>
+  <div id="report-doc"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
