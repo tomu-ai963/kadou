@@ -33,6 +33,7 @@
 - `public/index.html` 画面と CSS
 - `public/app.js` 処理（CSP の `script-src 'self'` のため、ページ内スクリプトや `onclick` は使わない）
 - `public/_headers` セキュリティヘッダー（CSP など）
+- `public/sw.js` Service Worker。画面一式を端末に控え、通信がないときも開けるようにする（ネットワーク優先）。控えるファイルを増減したら `CACHE` の番号を上げる
 - `public/manifest.webmanifest` / `public/icons/` ホーム画面に追加したときの名前とアイコン（`icon.svg` / `icon-maskable.svg` が原本。PNG はそこから書き出したもの）
 - `wrangler.jsonc` 入口は `kadou.tomu-ai.dev` のみ（workers.dev / Preview URL は無効）
 

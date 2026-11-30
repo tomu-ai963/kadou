@@ -730,3 +730,10 @@ document.addEventListener('keydown', e => {
 load();
 applySettingsToForm();
 renderAll();
+
+// 通信がないときもページを開けるようにする（sw.js）。使えないブラウザでは何もしない
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => {});
+  });
+}
