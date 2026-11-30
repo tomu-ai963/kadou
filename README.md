@@ -33,6 +33,7 @@
 - `public/index.html` 画面と CSS
 - `public/app.js` 処理（CSP の `script-src 'self'` のため、ページ内スクリプトや `onclick` は使わない）
 - `public/_headers` セキュリティヘッダー（CSP など）
+- `public/manifest.webmanifest` / `public/icons/` ホーム画面に追加したときの名前とアイコン（`icon.svg` / `icon-maskable.svg` が原本。PNG はそこから書き出したもの）
 - `wrangler.jsonc` 入口は `kadou.tomu-ai.dev` のみ（workers.dev / Preview URL は無効）
 
 ## ローカルで動かす

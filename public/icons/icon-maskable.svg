@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#24466b"/>
+  <!-- カレンダー（稼働日を紺で塗る）。maskable の安全域（中心から半径 40%）に収める -->
+  <rect x="116" y="132" width="280" height="260" rx="28" fill="#ffffff"/>
+  <path d="M116 160a28 28 0 0 1 28-28h224a28 28 0 0 1 28 28v36H116z" fill="#c9822b"/>
+  <rect x="172" y="108" width="20" height="52" rx="10" fill="#f4f7fb" stroke="#24466b" stroke-width="8"/>
+  <rect x="320" y="108" width="20" height="52" rx="10" fill="#f4f7fb" stroke="#24466b" stroke-width="8"/>
+  <g>
+    <rect x="144" y="220" width="46" height="40" rx="8" fill="#dbe6f1"/>
+    <rect x="200" y="220" width="46" height="40" rx="8" fill="#24466b"/>
+    <rect x="256" y="220" width="46" height="40" rx="8" fill="#24466b"/>
+    <rect x="312" y="220" width="46" height="40" rx="8" fill="#dbe6f1"/>
+    <rect x="144" y="272" width="46" height="40" rx="8" fill="#24466b"/>
+    <rect x="200" y="272" width="46" height="40" rx="8" fill="#24466b"/>
+    <rect x="256" y="272" width="46" height="40" rx="8" fill="#dbe6f1"/>
+    <rect x="312" y="272" width="46" height="40" rx="8" fill="#24466b"/>
+    <rect x="144" y="324" width="46" height="40" rx="8" fill="#24466b"/>
+    <rect x="200" y="324" width="46" height="40" rx="8" fill="#dbe6f1"/>
+    <rect x="256" y="324" width="46" height="40" rx="8" fill="#24466b"/>
+    <circle cx="335" cy="344" r="12" fill="#c9822b"/>
+  </g>
+</svg>
